@@ -1,0 +1,47 @@
+#define BLYNK_TEMPLATE_ID "YourTemplateID"
+#define BLYNK_TEMPLATE_NAME "SmartPlantWatering"
+#define BLYNK_AUTH_TOKEN "YourAuthToken"
+
+#include <ESP8266WiFi.h>
+#include <BlynkSimpleEsp8266.h>
+
+char auth[] = BLYNK_AUTH_TOKEN;
+char ssid[] = "YourWiFiName";
+char pass[] = "YourWiFiPassword";
+
+int moisturePin = A0;      // Soil moisture sensor pin
+int relayPin = D1;         // Relay pin for water pump
+int moistureValue = 0;     // Moisture reading
+int threshold = 450;       // Adjust based on your sensor (0–1023)
+
+BlynkTimer timer;
+
+// Send moisture value to Blynk every second
+void sendSensorData() {
+  moistureValue = analogRead(moisturePin);
+  Blynk.virtualWrite(V1, moistureValue);   // Show moisture in app
+
+  if (moistureValue > threshold) {
+    digitalWrite(relayPin, LOW);   // Turn ON pump
+    Blynk.virtualWrite(V2, 1);
+  } 
+  else {
+    digitalWrite(relayPin, HIGH);  // Turn OFF pump
+    Blynk.virtualWrite(V2, 0);
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(relayPin, OUTPUT);
+  digitalWrite(relayPin, HIGH);  // Pump OFF at start
+
+  Blynk.begin(auth, ssid, pass);
+  timer.setInterval(1000L, sendSensorData);
+}
+
+void loop() {
+  Blynk.run();
+  timer.run();
+}
